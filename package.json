@@ -1,0 +1,66 @@
+{
+  "name": "denytrace",
+  "version": "0.1.0",
+  "description": "Zero-dependency static cross-harness AI coding-agent permission explainer, config-PR escalation gate, and defensive fragility auditor with hardened stdio MCP.",
+  "type": "module",
+  "license": "MIT",
+  "author": "Sina Estavi",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/SinaEstavi/denytrace.git"
+  },
+  "homepage": "https://sinaestavi.com/lab/",
+  "bugs": {
+    "url": "https://github.com/SinaEstavi/denytrace/issues"
+  },
+  "keywords": [
+    "claude-code",
+    "codex",
+    "gemini-cli",
+    "mcp",
+    "permissions",
+    "security-audit",
+    "sarif",
+    "ci-gate",
+    "typescript",
+    "zero-dependencies"
+  ],
+  "engines": {
+    "node": ">=22.13.0"
+  },
+  "bin": {
+    "denytrace": "./dist/cli.js"
+  },
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    }
+  },
+  "files": [
+    "dist",
+    "docs",
+    "fixtures",
+    "LICENSE",
+    "README.md",
+    "SKILL.md",
+    "agents.json",
+    "llms.txt",
+    "CITATION.cff",
+    "CHANGELOG.md"
+  ],
+  "scripts": {
+    "build": "tsc && node --input-type=module -e \"import { chmodSync } from 'node:fs'; chmodSync('dist/cli.js', 0o755);\"",
+    "typecheck": "tsc --noEmit",
+    "test": "npm run build && node --test tests/*.test.mjs",
+    "demo": "npm run build && node dist/cli.js demo",
+    "prepublishOnly": "npm run typecheck && npm test"
+  },
+  "dependencies": {},
+  "devDependencies": {
+    "@types/node": "^26.6.11",
+    "typescript": "^7.0.2"
+  }
+}
