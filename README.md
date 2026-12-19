@@ -31,10 +31,10 @@ Use trusted, pinned builds of both tools in CI and supply local history for both
 
 ```sh
 diffveil check --base origin/main --head HEAD --no-snippets
-denytrace diff origin/main..HEAD --fail-on-escalation
+denytrace diff origin/main..HEAD --strict --fail-on-escalation
 ```
 
-Add `--strict` to return 2 on unresolved comparisons, including partial TOML and unmodeled Codex rules. Git ≥ 2.44 is required for revision reads. The two endpoints are compared directly. Only supported config blobs are read. Git does not fetch missing history.
+With `--strict`, unresolved comparisons return 2, including partial TOML and unmodeled Codex rules. Git ≥ 2.44 is required for revision reads. The two endpoints are compared directly. Only supported config blobs are read. Git does not fetch missing history.
 
 ```sh
 denytrace diff --before ./baseline --after ./proposal --strict --fail-on-escalation --json

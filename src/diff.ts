@@ -6,8 +6,16 @@ function direction(wider: boolean): Classification { return wider ? "escalation"
 function group(rule: string) {
   return rule.split("(", 1)[0]!.replace(/^(mcp__[^_]+)__.*/, "$1");
 }
+const parentSegment = /(?:^|[/(])\.\.(?:[/)]|$)/;
+const dotSegment = /(?:^|[/(])\.\.?(?:[/)]|$)/;
 // Only compare containment we can prove for the supported patterns.
 function covers(a: string, b: string, roots: boolean) {
+  if (!roots) {
+    // Compare below ./ only when both file rules share the same project anchor.
+    const anchor = /^(?:Read|Edit|Write)\(\.\//.exec(a)?.[0];
+    const start = anchor && b.startsWith(anchor) ? anchor.length : 0;
+    if (dotSegment.test(a.slice(start)) || dotSegment.test(b.slice(start))) return false;
+  }
   if (a === b || a === "*") return true;
   if (roots) return !/(?:^|\/)\.\.?(?:\/|$)|[*?[\]~\\]/.test(a + "/" + b) &&
     b.startsWith(a.replace(/\/$/, "") + "/");
@@ -25,12 +33,22 @@ function covers(a: string, b: string, roots: boolean) {
 function compareList(old: string[], next: string[], f: Field, emit: (c: Classification, why: string, rule?: string) => void) {
   const inverse = ["ask", "deny", "disabled"].includes(f.kind);
   const a = new Set(old), b = new Set(next);
-  const gone = [...a].filter(r => !b.has(r)), added = [...b].filter(r => !a.has(r));
+  let gone = [...a].filter(r => !b.has(r)), added = [...b].filter(r => !a.has(r));
   const roots = f.kind === "roots";
   if (gone.length * added.length > 65536) {
     emit("unknown", "Comparison budget exceeded");
     for (const r of inverse ? gone : added) emit("escalation", "Review changed scope", r);
     return;
+  }
+  // Classify risky endpoints once, before glob comparisons can obscure them.
+  if (["allow", "deny", "ask"].includes(f.kind)) {
+    const remaining: string[] = [];
+    for (const rule of inverse ? gone : added) {
+      if (parentSegment.test(rule)) emit("escalation", "Parent segment in added grant or removed constraint", rule);
+      else remaining.push(rule);
+    }
+    if (inverse) gone = remaining;
+    else added = remaining;
   }
   // Compare each endpoint against the opposite set, never sum signed scores.
   for (const [items, other, more] of [[gone, added, false], [added, gone, true]] as const) {

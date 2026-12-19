@@ -16,7 +16,7 @@ export const RULES = {
   DT012: ["info", "This declaration is unmodeled or only partially understood.", "Review the original configuration with the target harness."],
 } as const;
 type Id = keyof typeof RULES;
-const arbitrary = /^(?:python[\d.]*|node|npx|bunx?|deno|ruby|perl|sh|bash|zsh|npm run|(?:pnpm|yarn)(?: run)?|make|git)$/i;
+const arbitrary = /^(?:(?:python[\d.]*|node|bun|deno|ruby|perl|sh|bash|zsh)(?:\s+-(?:[ce]|-eval)\b.*)?|npx|bunx|npm run|(?:pnpm|yarn)(?: run)?|make|git)$/i;
 const readers = /^(?:cat|head|tail|less|more|grep|rg|base64|node|python\d*|perl|sed|awk|cp)(?: |:|$)/;
 const writers = /^(?:tee|sed|awk|echo|printf|cp|mv|rm|touch|node|python\d*|perl)(?: |:|$)/;
 function command(rule: string) { return /^(?:Bash|run_shell_command)(?:\((.*)\))?$/.exec(rule)?.[1] ??
@@ -28,7 +28,9 @@ function launchRisk(server: Dict) {
     !/@\d+\.\d+\.\d+$/.test(server.args.find(s => !s.startsWith("-")) ?? ""));
 }
 function local(value: unknown, helper: boolean): boolean {
-  if (typeof value === "string") return helper && /(?:^|[\s"'])(?:\.{1,2}[/\\]|[\w.-]+[/\\]|\S+\.(?:sh|js|mjs|py|ts)\b)|(?:CLAUDE_PROJECT_DIR|GEMINI_PROJECT_DIR|PROJECT_ROOT|\$PWD)/.test(value);
+  if (typeof value === "string") return helper && (
+    /\$\{?(?:CLAUDE_PROJECT_DIR|GEMINI_PROJECT_DIR|PROJECT_ROOT|PWD)\b/.test(value) ||
+    /(?:^|[\s"'])(?:[\w.-]+[/\\]|[^\s"'/][^\s"']*\.(?:sh|js|mjs|py|ts)\b)/.test(value));
   return object(value) || Array.isArray(value) ? Object.entries(value).some(([key, item]) =>
     local(item, helper || key === "command")) : false;
 }

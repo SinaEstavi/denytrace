@@ -5,7 +5,8 @@ const shell = /^(?:bash|shell|shell_command|run_shell_command|exec_command|sh|zs
 const wrappers = /^(?:env|command|exec|nice|nohup|timeout|xargs|sudo|eval|source|builtin|time|doas|busybox|bash|zsh|sh|dash|ksh|fish|cmd|powershell|pwsh|\.)(?:\.exe)?$/i;
 function fragile(input: string) {
   const first = input.split(" ", 1)[0]!.split("/").at(-1)!;
-  return !/^[a-zA-Z0-9_./+-][a-zA-Z0-9_./+:,@% =-]*$/.test(input) || input.split(" ", 1)[0]!.includes("=")
+  return /\s{2,}|^\s|\s$/.test(input) || !/^[a-zA-Z0-9_./+-][a-zA-Z0-9_./+:,@% =-]*$/.test(input)
+    || input.split(" ", 1)[0]!.includes("=")
     || wrappers.test(first) || (first === "find" && / -(?:i?exec|ok)/.test(input))
     || /^(?:if|for|case|while|until|function|then|do|select|coproc)$/.test(first);
 }
@@ -16,6 +17,7 @@ function pathMatch(pattern: string, input: string): boolean | undefined {
   if (pattern.startsWith("//") && !input.startsWith("/")) return undefined;
   const path = input.replace(/^\.\//, "");
   const p = pattern.replace(/^\.?\//, "");
+  if (!pattern.includes("/") && path.includes("/")) return undefined;
   if (!p.includes("*")) return p === path;
   const suffix = p.endsWith("/**") ? "**" : p.endsWith("/*") ? "*" : "";
   if (!suffix || p.slice(0, -suffix.length).includes("*")) return undefined;
@@ -58,7 +60,7 @@ export function explainPolicy(source: Source, query: Query) {
   const unresolved = ["Managed policy, user overrides, session state and OS sandbox context may differ.",
     "Hook behavior is unresolved. No hooks were run."];
   const axes: Record<string, string | boolean | string[]> = Object.create(null);
-  let uncertain = false, outside = false;
+  let uncertain = false, outside = false, conditional = false;
   function unknown(message: string) { uncertain = true; unresolved.push(message); }
   const isShell = shell.test(tool) || (harness === "codex" && tool === "exec");
   if ((isShell && fragile(input)) || /&&|[|;\x60\r\n]|\$[({]/.test(input))
@@ -90,6 +92,8 @@ export function explainPolicy(source: Source, query: Query) {
         for (const [index, rule] of f.value.entries()) {
           const hit = matches(rule, query);
           if (hit === undefined) unknown("Unsupported rule at " + f.file + ":" + (d.lines.get(pointer(f.path, index)) ?? 1));
+          if ((f.kind === "deny" || f.kind === "ask") && rule.startsWith(tool + "(")) conditional = true;
+          if (hit && rule.includes("(")) conditional = true;
           if (hit) { record(d, f, rule, index); found = true; }
         }
         if (f.kind === "core" && !found) outside = true;
@@ -102,7 +106,7 @@ export function explainPolicy(source: Source, query: Query) {
   if (harness === "claude") {
     decision = has("deny") ? "deny" : has("ask") ? "ask" : has("allow") ? "allow" : "default";
     assumptions.push("All matching declarations are listed. A default decision leaves defaultMode to Claude.");
-    if (decision !== "default" && matchedRules.every(r => !r.rule.includes("("))) basis = "documented";
+    if (decision !== "default" && !conditional) basis = "documented";
   } else if (harness === "gemini") {
     decision = has("exclude") || outside ? "deny" : has("allowed") ? "allow" : "default";
     assumptions.push("core limits built-ins. allowed describes confirmation. Trust and automatic modes are separate.");

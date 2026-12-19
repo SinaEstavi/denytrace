@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { diffPolicies } from "../dist/index.js";
-import { claude, codex, gemini, mcp, settings } from "./helpers.mjs";
+import { claude, cli, codex, gemini, mcp, save, settings, temp } from "./helpers.mjs";
 
 const classes = (a, b) => diffPolicies(a, b).classifications;
 const server = value => ({ [mcp]: { mcpServers: { example: value } } });
@@ -22,6 +22,30 @@ test("rule widening and narrowing respect polarity and word boundaries", () => {
       assert.deepEqual(classes(b, a), [kind === "allow" ? "restriction" : "escalation"]);
     }
   }
+});
+test("parent segments escalate added grants and removed constraints in strict mode", t => {
+  const narrow = "Edit(./src/**)", parent = "Edit(./src/../**)";
+  for (const kind of ["allow", "deny", "ask"]) {
+    const a = settings({ [kind]: [narrow] }), b = settings({ [kind]: [parent] });
+    const [from, to] = kind === "allow" ? [a, b] : [b, a];
+    const report = diffPolicies(from, to, { strict: true });
+    assert.equal(report.escalation, true, kind);
+    assert.ok(report.classifications.includes("escalation"));
+    assert.ok(report.changes.some(c => c.rule === parent && c.classification === "escalation"));
+    assert.equal(report.strictFailure, false);
+    const reverse = diffPolicies(to, from, { strict: true });
+    assert.deepEqual(reverse.classifications, ["unknown"], kind);
+    assert.equal(reverse.strictFailure, true);
+  }
+  const before = temp(t), after = temp(t);
+  save(before, settings({ allow: [narrow] }));
+  save(after, settings({ allow: [parent] }));
+  assert.equal(cli("diff", "--before", before, "--after", after, "--strict", "--fail-on-escalation").status, 1);
+});
+test("embedded current-directory segments prevent prefix comparisons in either direction", () => {
+  const a = settings({ allow: ["Read(./src/**)"] }), b = settings({ allow: ["Read(./src/./file)"] });
+  assert.deepEqual(classes(a, b), ["unknown"]);
+  assert.deepEqual(classes(b, a), ["unknown"]);
 });
 test("incomparable glob changes and unsupported settings are unknown in strict mode", () => {
   const before = settings({ allow: ["Read(./one/**)"] }), after = settings({ allow: ["Read(./two/**)"] });

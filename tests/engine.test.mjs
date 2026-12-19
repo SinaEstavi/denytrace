@@ -38,6 +38,26 @@ test("compound and ambiguous shell inputs never inherit broad allow", () => {
     assert.match(r.unresolved.join(" "), /fragility/);
   }
 });
+test("ambiguous shell spacing and slashless paths leave broad allows unresolved", () => {
+  for (const [tool, deny, input] of [
+    ["Bash", "Bash(rm -rf:*)", "rm  -rf build"],
+    ["Bash", "Bash(rm -rf:*)", " rm -rf build"],
+    ["Bash", "Bash(rm -rf:*)", "rm -rf build "],
+    ["Read", "Read(.env)", "config/.env"],
+  ]) {
+    const report = explainPolicy(settings({ allow: [tool], deny: [deny] }), { ...query, tool, input });
+    assert.equal(report.decision, "unknown", input);
+    assert.equal(report.basis, "unknown", input);
+  }
+});
+test("same-tool deny and ask specifier misses make a bare allow conditional", () => {
+  for (const kind of ["deny", "ask"]) {
+    const report = explainPolicy(settings({ allow: ["Bash"], [kind]: ["Bash(git log)"] }), query);
+    assert.equal(report.decision, "allow");
+    assert.equal(report.basis, "conditional");
+  }
+  assert.equal(explainPolicy(settings({ allow: ["Bash"], deny: ["Read(.env)"] }), query).basis, "documented");
+});
 test("unknown permission syntax blocks false allows", () => {
   for (const deny of [["Bash(git -C * status)"], ["Bash(malformed"]]) {
     assert.equal(explainPolicy(settings({ allow: ["Bash"], deny }), query).decision, "unknown");
@@ -116,10 +136,18 @@ test("DT001–DT012 and SARIF metadata", () => {
   assert.equal(sarif.runs[0].results[0].locations[0].physicalLocation.region.startLine, 1);
 });
 test("broad interpreter family and Edit gap, precise grants stay quiet", () => {
-  for (const rule of ["Bash", "Bash(*)", ...["python", "node", "npx", "bunx", "deno", "ruby", "perl", "sh", "bash", "npm run", "pnpm", "yarn", "make", "git"].map(s => "Bash(" + s + ":*)")])
+  for (const rule of ["Bash", "Bash(*)", "Bash(bash -c:*)", "Bash(sh -c:*)", "Bash(node -e:*)",
+    "Bash(python -c:*)", "Bash(perl -e:*)", "Bash(node -e *)",
+    ...["python", "node", "npx", "bunx", "deno", "ruby", "perl", "sh", "bash", "npm run", "pnpm", "yarn", "make", "git"].map(s => "Bash(" + s + ":*)")])
     assert.ok(ids(settings({ allow: [rule] })).includes("DT002"), rule);
   assert.ok(ids(settings({ deny: ["Edit(./data)"], allow: ["Bash(tee:*)"] })).includes("DT004"));
   assert.deepEqual(ids(settings({ allow: ["Bash(git status)", "Read(./notes/**)"] })), []);
+});
+test("DT008 distinguishes absolute scripts from project references", () => {
+  const findings = command => ids({ [claude]: { hooks: { Start: [{ hooks: [{ command }] }] } } });
+  for (const cmd of ["/usr/local/bin/check.sh", 'node "/usr/local/bin/check.js"']) assert.deepEqual(findings(cmd), []);
+  for (const cmd of ["check.sh", "/bin/sh $CLAUDE_PROJECT_DIR/check.sh", "/bin/sh $PWD/check.sh"])
+    assert.deepEqual(findings(cmd), ["DT008"]);
 });
 test("depth, file, aggregate, path and rule limits", () => {
   const blob = " ".repeat(256 * 1024 - 2) + "{}";
