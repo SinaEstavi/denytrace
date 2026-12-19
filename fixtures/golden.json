@@ -1,0 +1,11 @@
+{
+  ".claude/settings.json": "{\n  // shared policy\n  \"permissions\": {\n    \"allow\": [\"Bash(git:*)\", \"Read\"],\n    \"ask\": [\"Bash(git status)\"],\n    \"defaultMode\": \"plan\",\n  },\n}",
+  ".claude/settings.local.json": "{\n  \"permissions\": {\"deny\": [\n    \"Bash(git status)\"\n  ]}\n}",
+  ".codex/config.toml": "approval_policy = \"never\"\nsandbox_mode = 'workspace-write'\nsandbox_workspace_write.network_access = true\nsandbox_workspace_write.writable_roots = [\n  './notes', # relative\n  '../shared',\n]\n[mcp_servers.\"docs.v2\"]\ncommand = 'node'\nargs = ['tool.js']\nenv = { MODE = 'example' }\nenabled_tools = ['list']\ndisabled_tools = ['edit']",
+  ".gemini/settings.json": {
+    "tools": { "core": ["read_file", "run_shell_command"], "allowed": ["read_file"], "exclude": ["run_shell_command"], "sandbox": true },
+    "mcpServers": { "docs": { "httpUrl": "https://docs.example.test/mcp", "trust": true } }
+  },
+  ".mcp.json": { "mcpServers": { "local": { "command": "npx", "args": ["example@1.2.3"] } } },
+  ".cursor/mcp.json": { "mcpServers": { "remote": { "type": "sse", "url": "https://remote.example.test/stream", "headers": { "X-Test": "example" } } } }
+}

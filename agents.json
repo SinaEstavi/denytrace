@@ -1,0 +1,14 @@
+{
+  "name": "denytrace",
+  "version": "0.1.0",
+  "optional": true,
+  "description": "Optional discovery metadata for the offline agent permission review CLI",
+  "skill": "SKILL.md",
+  "cli": ["denytrace", "audit", "--format", "json"],
+  "mcp": {
+    "command": "denytrace",
+    "args": ["--mcp"],
+    "transport": "stdio",
+    "tools": ["denytrace_explain", "denytrace_audit", "denytrace_diff"]
+  }
+}

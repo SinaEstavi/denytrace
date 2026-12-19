@@ -1,0 +1,17 @@
+# denytrace
+
+> Offline permission review for agent config changes. The harness is authoritative.
+
+## Start here
+
+- [CLI, API and demo](README.md)
+- [Symptom guide](SKILL.md)
+- [Optional tool metadata](agents.json)
+- [Public facts](docs/public-facts-sheet.md)
+- [Evidence and limits](docs/claims.md)
+
+## Profiles
+
+- [Claude Code](docs/semantics-claude.md)
+- [Codex CLI](docs/semantics-codex.md)
+- [Gemini CLI](docs/semantics-gemini.md)

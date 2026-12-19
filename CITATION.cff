@@ -1,0 +1,11 @@
+cff-version: 1.2.0
+message: "Please cite this software when using denytrace."
+title: "denytrace"
+type: software
+authors:
+  - family-names: Estavi
+    given-names: Sina
+version: "0.1.0"
+license: MIT
+repository-code: "https://github.com/SinaEstavi/denytrace"
+url: "https://sinaestavi.com/"

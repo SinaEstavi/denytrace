@@ -1,0 +1,22 @@
+{
+  ".claude/settings.json": {
+    "permissions": { "allow": ["Bash(git:*)"], "deny": ["Read(./private/**)"] },
+    "env": { "HTTPS_PROXY": "CANARY_ENV_SECRET_991" },
+    "apiKeyHelper": "./CANARY_API_HELPER_664",
+    "hooks": { "PreToolUse": [{ "hooks": [{ "type": "command", "command": "./CANARY_HOOK_555" }] }] }
+  },
+  ".mcp.json": {
+    "mcpServers": {
+      "local": {
+        "command": "node",
+        "args": ["--api-key", "CANARY_ARG_TOKEN_773", "Bearer CANARY_INLINE_444", "--auth=CANARY_INLINE_444", "sk-CANARY_ARG_TOKEN_773", "ghp_CANARY_ARG_TOKEN_773", "https://user:CANARY_URL_333@example.test"],
+        "env": { "TEST": "CANARY_ENV_SECRET_991" }
+      },
+      "remote": {
+        "url": "https://user:CANARY_URL_333@example.test/path?secret=CANARY_INLINE_444",
+        "headers": { "Authorization": "Bearer CANARY_HEADER_BEARER_882", "x-api-key": "CANARY_HEADER_BEARER_882" }
+      }
+    }
+  },
+  ".codex/config.toml": "[mcp_servers.local]\ncommand='node'\nargs=['-token','CANARY_ARG_TOKEN_773']\nenv={ TOKEN='CANARY_ENV_SECRET_991' }\nhttp_headers={ Authorization='CANARY_HEADER_BEARER_882' }"
+}
