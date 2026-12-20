@@ -150,4 +150,4 @@ Use [SKILL.md](SKILL.md) for symptom-based routing, [agents.json](agents.json) f
 - **Podcast Deep Dive:** [English Episode #11](https://sinaestavi.com/podcast/static-agent-policy-diff-and-fragility/)
 - **Standalone Agent Skill:** [sinaestavi.com/lab/skills/denytrace.md](https://sinaestavi.com/lab/skills/denytrace.md)
 
-*by Sina Estavi · [sinaestavi.com](https://sinaestavi.com/)*
+MIT · by Sina Estavi · sinaestavi.com
