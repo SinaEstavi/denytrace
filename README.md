@@ -138,4 +138,16 @@ Start `denytrace --mcp`. Send newline-delimited JSON-RPC 2.0, initialize first, 
 
 Use [SKILL.md](SKILL.md) for symptom-based routing, [agents.json](agents.json) for optional metadata, [llms.txt](llms.txt) for the reading index and the [public facts sheet](docs/public-facts-sheet.md) for claims and evidence. See [limits](docs/claims.md) and [changes](CHANGELOG.md).
 
+---
+
+## Companion Lab, Browser Tool & Podcast
+
+![denytrace architecture blueprint](docs/architecture-blueprint.webp)
+
+- **7-Asset Learning Hub (video explainer, 13-slide deck, quiz, flashcards & study guide):** [sinaestavi.com/lab/denytrace/](https://sinaestavi.com/lab/denytrace/)
+- **Zero-Backend Browser Tool (static agent permission diff & auditor, strict `connect-src 'none'`):** [sinaestavi.com/lab/tools/policy-diff-visualizer/](https://sinaestavi.com/lab/tools/policy-diff-visualizer/)
+- **Engineering Monograph (Paper #16):** [English](https://sinaestavi.com/lab/research/static-agent-policy-diff-and-fragility/) · [Persian (فارسی)](https://sinaestavi.com/lab/fa/research/static-agent-policy-diff-and-fragility/)
+- **Podcast Deep Dive:** [English Episode #11](https://sinaestavi.com/podcast/static-agent-policy-diff-and-fragility/)
+- **Standalone Agent Skill:** [sinaestavi.com/lab/skills/denytrace.md](https://sinaestavi.com/lab/skills/denytrace.md)
+
 MIT · by Sina Estavi · sinaestavi.com
