@@ -8,7 +8,7 @@ Project files are `.claude/settings.json` and `.claude/settings.local.json`. The
 
 Bare tools, simple shell literals, word prefixes and a small set of path suffixes are modeled. A bare grant is conditional when ruling out a deny or ask rule for the same tool depends on approximate matching. Leading, trailing or repeated whitespace in shell input yields `unknown`.
 
-Project inputs are relative, `//` patterns refer to absolute paths, and the profile never resolves symlinks. A gitignore-style pattern without a slash may match at any depth. Denytrace returns `unknown` for such patterns against nested paths, including `Read(.env)` against `config/.env`. Complex globs, wrappers, shell expansion and missing path context may also yield `unknown`. Treat automatic modes, hooks, managed precedence and session policy as independent review points.
+Project inputs are relative, `//` patterns refer to absolute paths, and the profile never resolves symlinks. A gitignore-style pattern without a slash may match at any depth. For a nested path, a slashless literal can only match the same basename. With a bare `Read` grant and a `Read(.env)` denial, `config/.env` remains `unknown` and `src/app.ts` receives a conditional `allow`. Complex globs, wrappers, shell expansion and missing path context may also yield `unknown`. Treat automatic modes, hooks, managed precedence and session policy as independent review points.
 
 The diff review order is `plan < default < acceptEdits < bypassPermissions`. This is a local gate convention. An absent mode can be inherited.
 

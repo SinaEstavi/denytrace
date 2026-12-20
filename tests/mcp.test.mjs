@@ -44,6 +44,10 @@ test("stdio initialization, notifications, batches and exact error codes", async
     assert.equal(tool.annotations.readOnlyHint, true);
   }
 });
+test("stdio skips blank frames and still reports malformed JSON", async () => {
+  const replies = await exchange("\n \t\r\n" + init + "\r\n {\n \n" + frame(2, "ping") + "\t ");
+  assert.deepEqual(replies.map(r => r.error?.code ?? r.id), [1, -32700, 2]);
+});
 test("stdio rejects host access, extra fields, unexpected paths, wrong types", async () => {
   const calls = [
     ...["dir", "git", "--include-user", "--include-managed", "includeUser", "includeManaged"].map(k => call(2, "audit", { configs: {}, [k]: "." })),

@@ -1,6 +1,6 @@
-# denytrace 0.1.0
+# denytrace 0.1.1
 
-Snapshot 2026-12-19 · MIT · Sina Estavi
+Snapshot 2026-12-20 · MIT · Sina Estavi
 
 Static Cross-Harness Agent Permission Explainer, Config-PR Escalation Gate & Defensive Fragility Auditor.
 

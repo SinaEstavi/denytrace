@@ -73,6 +73,7 @@ function session() {
     let request: unknown;
     try {
       const raw = new TextDecoder("utf-8", { fatal: true }).decode(frame);
+      if (!raw.trim()) return;
       request = JSON.parse(raw);
       if (object(request)) json(raw, "request", false, 72);
     } catch (e) {

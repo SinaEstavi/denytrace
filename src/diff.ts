@@ -3,18 +3,17 @@ import { coverage, loc, orders, parse, type Doc, type Field, type Source } from 
 import { check, meta, object, pointer, safe, strings, type Change, type Classification, type DiffOptions } from "./types.js";
 
 function direction(wider: boolean): Classification { return wider ? "escalation" : "restriction"; }
-function group(rule: string) {
-  return rule.split("(", 1)[0]!.replace(/^(mcp__[^_]+)__.*/, "$1");
-}
-const parentSegment = /(?:^|[/(])\.\.(?:[/)]|$)/;
+const tool = (rule: string) => rule.split("(", 1)[0]!;
+const group = (rule: string) => tool(rule).replace(/^(mcp__[^_]+)__.*/, "$1");
+const parentSegment = /(?:^|[/\\(])\.\.(?:[/\\)]|$)/;
+const parentAlternative = /[{,]\.\.[,}]/;
 const dotSegment = /(?:^|[/(])\.\.?(?:[/)]|$)/;
+const body = (r: string) => r.replace(/^[^(]*\((?:\.\/)?/, "");
 // Only compare containment we can prove for the supported patterns.
 function covers(a: string, b: string, roots: boolean) {
   if (!roots) {
-    // Compare below ./ only when both file rules share the same project anchor.
-    const anchor = /^(?:Read|Edit|Write)\(\.\//.exec(a)?.[0];
-    const start = anchor && b.startsWith(anchor) ? anchor.length : 0;
-    if (dotSegment.test(a.slice(start)) || dotSegment.test(b.slice(start))) return false;
+    if (/[\\{}]/.test(a + b)) return false;
+    if (dotSegment.test(body(a)) || dotSegment.test(body(b))) return false;
   }
   if (a === b || a === "*") return true;
   if (roots) return !/(?:^|\/)\.\.?(?:\/|$)|[*?[\]~\\]/.test(a + "/" + b) &&
@@ -44,8 +43,11 @@ function compareList(old: string[], next: string[], f: Field, emit: (c: Classifi
   if (["allow", "deny", "ask"].includes(f.kind)) {
     const remaining: string[] = [];
     for (const rule of inverse ? gone : added) {
-      if (parentSegment.test(rule)) emit("escalation", "Parent segment in added grant or removed constraint", rule);
-      else remaining.push(rule);
+      if (parentSegment.test(rule) || (rule.includes("{") && parentAlternative.test(rule))) {
+        emit("escalation", "Parent segment in added grant or removed constraint", rule);
+        // A single same-tool replacement is one risky change, with no proven narrowing.
+        if (gone.length === 1 && added.length === 1 && tool(gone[0]!) === tool(added[0]!)) return;
+      } else remaining.push(rule);
     }
     if (inverse) gone = remaining;
     else added = remaining;
