@@ -38,16 +38,28 @@ test("compound and ambiguous shell inputs never inherit broad allow", () => {
     assert.match(r.unresolved.join(" "), /fragility/);
   }
 });
-test("ambiguous shell spacing and slashless paths leave broad allows unresolved", () => {
+test("ambiguous shell spacing and slashless globs leave broad allows unresolved", () => {
   for (const [tool, deny, input] of [
     ["Bash", "Bash(rm -rf:*)", "rm  -rf build"],
     ["Bash", "Bash(rm -rf:*)", " rm -rf build"],
     ["Bash", "Bash(rm -rf:*)", "rm -rf build "],
-    ["Read", "Read(.env)", "config/.env"],
+    ["Read", "Read(*.env)", "src/app.ts"],
   ]) {
     const report = explainPolicy(settings({ allow: [tool], deny: [deny] }), { ...query, tool, input });
     assert.equal(report.decision, "unknown", input);
     assert.equal(report.basis, "unknown", input);
+  }
+});
+test("slashless literal denies leave only matching nested basenames unresolved", () => {
+  const source = settings({ allow: ["Read"], deny: ["Read(.env)"] });
+  for (const [input, decision, basis] of [
+    ["config/.env", "unknown", "unknown"], ["./config/.env", "unknown", "unknown"],
+    ["src/app.ts", "allow", "conditional"], ["./src/app.ts", "allow", "conditional"],
+    [".env", "deny", "conditional"],
+  ]) {
+    const report = explainPolicy(source, { ...query, tool: "Read", input });
+    assert.equal(report.decision, decision, input);
+    assert.equal(report.basis, basis, input);
   }
 });
 test("same-tool deny and ask specifier misses make a bare allow conditional", () => {

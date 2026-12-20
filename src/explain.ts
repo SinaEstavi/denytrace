@@ -1,3 +1,4 @@
+import { basename } from "node:path/posix";
 import { coverage, loc, parse, type Doc, type Field, type Source } from "./config.js";
 import { check, harnesses, meta, pointer, safe, strings, type Basis, type Decision, type Match, type Query } from "./types.js";
 
@@ -17,7 +18,9 @@ function pathMatch(pattern: string, input: string): boolean | undefined {
   if (pattern.startsWith("//") && !input.startsWith("/")) return undefined;
   const path = input.replace(/^\.\//, "");
   const p = pattern.replace(/^\.?\//, "");
-  if (!pattern.includes("/") && path.includes("/")) return undefined;
+  if (!pattern.includes("/") && path.includes("/")) {
+    return p.includes("*") || basename(path) === p ? undefined : false;
+  }
   if (!p.includes("*")) return p === path;
   const suffix = p.endsWith("/**") ? "**" : p.endsWith("/*") ? "*" : "";
   if (!suffix || p.slice(0, -suffix.length).includes("*")) return undefined;

@@ -15,11 +15,16 @@ test("mixed PR preserves expansions and restrictions in one field and across fil
 });
 test("rule widening and narrowing respect polarity and word boundaries", () => {
   for (const [small, big] of [["Bash(git status)", "Bash(git:*)"], ["Read(./dir/file)", "Read(./dir/**)"],
+    ["Read(./dir/file)", "Read"], ["Edit(./src/**)", "Edit"], ["Edit(./src/**)", "*"],
+    ["Bash(./x.sh:*)", "Bash"], ["Bash(./x.sh arg)", "Bash(./x.sh:*)"],
     ["Bash(git:*)", "Bash"], ["Bash(npm run test)", "Bash(npm run *)"]]) {
     for (const kind of ["allow", "deny", "ask"]) {
       const a = settings({ [kind]: [small] }), b = settings({ [kind]: [big] });
-      assert.deepEqual(classes(a, b), [kind === "allow" ? "escalation" : "restriction"]);
-      assert.deepEqual(classes(b, a), [kind === "allow" ? "restriction" : "escalation"]);
+      const [from, to] = kind === "allow" ? [a, b] : [b, a];
+      const report = diffPolicies(from, to);
+      assert.deepEqual(report.classifications, ["escalation"], kind + " " + small + " / " + big);
+      assert.equal(report.escalation, true);
+      assert.deepEqual(classes(to, from), ["restriction"]);
     }
   }
 });
@@ -41,6 +46,30 @@ test("parent segments escalate added grants and removed constraints in strict mo
   save(before, settings({ allow: [narrow] }));
   save(after, settings({ allow: [parent] }));
   assert.equal(cli("diff", "--before", before, "--after", after, "--strict", "--fail-on-escalation").status, 1);
+});
+test("backslash and brace patterns cannot prove a restriction", () => {
+  for (const [rule, risky] of [
+    ["Edit(./src/..\\..\\**)", true], ["Edit(./src/{..,x}/**)", true],
+    ["Edit(./src/x\\**)", false], ["Edit(./src/{a,b}/**)", false],
+  ]) {
+    for (const kind of ["allow", "deny", "ask"]) {
+      const a = settings({ [kind]: ["Edit(./src/**)"] }), b = settings({ [kind]: [rule] });
+      const [from, to] = kind === "allow" ? [a, b] : [b, a];
+      const report = diffPolicies(from, to, { strict: true });
+      assert.deepEqual(report.classifications, [risky ? "escalation" : "unknown"], kind + " " + rule);
+      assert.equal(report.escalation, risky);
+      assert.equal(report.strictFailure, !risky);
+      assert.deepEqual(classes(to, from), ["unknown"]);
+    }
+  }
+});
+test("parent replacements preserve independent restrictions", () => {
+  const parent = "Edit(./src/{x,..}/**)";
+  for (const before of [["Read"], ["Read", "Edit(./src/**)"]]) {
+    const report = diffPolicies(settings({ allow: before }), settings({ allow: [parent] }));
+    assert.ok(report.changes.some(c => c.rule === parent && c.classification === "escalation"));
+    assert.ok(report.changes.some(c => c.rule === "Read" && c.classification === "restriction"));
+  }
 });
 test("embedded current-directory segments prevent prefix comparisons in either direction", () => {
   const a = settings({ allow: ["Read(./src/**)"] }), b = settings({ allow: ["Read(./src/./file)"] });

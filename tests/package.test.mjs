@@ -20,6 +20,7 @@ test("offline permission demo runs under one second and matches README and disco
   assert.ok(readme.trimEnd().endsWith("by Sina Estavi · sinaestavi.com"));
   for (const file of ["claude", "codex", "gemini"]) assert.match(readFileSync("docs/semantics-" + file + ".md", "utf8"), /2026-12-19/);
   const agent = JSON.parse(readFileSync("agents.json", "utf8"));
+  assert.equal(agent.version, demo.diff.version);
   assert.equal(agent.optional, true);
   assert.deepEqual(agent.mcp.tools, ["denytrace_explain", "denytrace_audit", "denytrace_diff"]);
 });
@@ -35,7 +36,7 @@ test("offline pack and clean consumer run CLI and ESM with no runtime dependenci
   assert.deepEqual(manifest.dependencies, {});
   for (const file of ["SKILL.md", "agents.json", "llms.txt", "README.md", "docs/public-facts-sheet.md", "docs/claims.md",
     "CITATION.cff", "CHANGELOG.md", "dist/index.d.ts", "dist/cli.js"]) assert.ok(existsSync(join(pkg, file)), file);
-  assert.equal(execFileSync(join(root, "node_modules/.bin/denytrace"), ["--version"], { cwd: root, encoding: "utf8" }).trim(), "0.1.0");
+  assert.equal(execFileSync(join(root, "node_modules/.bin/denytrace"), ["--version"], { cwd: root, encoding: "utf8" }).trim(), manifest.version);
   const code = 'import * as lib from "denytrace"; if (!lib.diffPolicies({}, {".claude/settings.json":{permissions:{allow:["Read"]}}}).escalation) process.exit(1)';
   execFileSync(process.execPath, ["--input-type=module", "-e", code], { cwd: root });
 });

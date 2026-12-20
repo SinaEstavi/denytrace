@@ -1,4 +1,4 @@
-export const VERSION = "0.1.0";
+export const VERSION = "0.1.1";
 export const meta = {
   schemaVersion: 1, tool: "denytrace", version: VERSION, profileVersion: "2026-12-19",
   authorityNotice: "Static configuration explanation only; the target harness and OS sandbox are authoritative at runtime.",

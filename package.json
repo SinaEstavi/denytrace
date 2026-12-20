@@ -1,6 +1,6 @@
 {
   "name": "denytrace",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Zero-dependency static cross-harness AI coding-agent permission explainer, config-PR escalation gate, and defensive fragility auditor with hardened stdio MCP.",
   "type": "module",
   "license": "MIT",
